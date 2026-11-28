@@ -24,6 +24,7 @@ internal static class RewardConfig
         ("reward_clean_lap_bonus", "Bonus tour propre", false),
         ("reward_gap_penalty_coef", "Pénalité écart ligne / m", false),
         ("reward_gap_penalty_cap", "Plafond pénalité écart", false),
+        ("reward_throttle_penalty", "Pénalité accélérateur", false),
     };
 
     public static List<RewardField> Load()

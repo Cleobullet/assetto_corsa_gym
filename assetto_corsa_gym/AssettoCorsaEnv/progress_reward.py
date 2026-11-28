@@ -171,6 +171,14 @@ def progress_reward(previous, state, track_length, config, actions_diff, tracker
         float(getattr(config, "reward_gap_penalty_coef", 0.05)) * abs_gap,
         float(getattr(config, "reward_gap_penalty_cap", 0.5)),
     )
+    # Règle 6 : pénalité sur l'accélérateur (anti « plein gaz tout le temps »).
+    # state["actions_1"] est la sortie brute de la politique (tanh, [-1,1]) :
+    # seule la moitié positive (accélérateur) est pénalisée, proportionnellement.
+    try:
+        throttle_raw = float(state.get("actions_1", 0.0) or 0.0)
+    except (TypeError, ValueError):
+        throttle_raw = 0.0
+    throttle_penalty = float(getattr(config, "reward_throttle_penalty", 0.0)) * max(0.0, throttle_raw)
     # Règle 4 : tour complet valide.
     milestones = {
         "reward_clean_sector": 0.0,
@@ -182,7 +190,7 @@ def progress_reward(previous, state, track_length, config, actions_diff, tracker
     if tracker is not None:
         milestones = tracker.update(state, progress, valid, track_length)
 
-    reward = movement - time_cost - terminal - gap_penalty + float(milestones.get("reward_clean_lap", 0.0))
+    reward = movement - time_cost - terminal - gap_penalty - throttle_penalty + float(milestones.get("reward_clean_lap", 0.0))
 
     return {
         "reward": reward,
@@ -192,5 +200,6 @@ def progress_reward(previous, state, track_length, config, actions_diff, tracker
         "reward_time_cost": -time_cost,
         "reward_collision_penalty": -terminal,
         "reward_gap_penalty": -gap_penalty,
+        "reward_throttle_penalty": -throttle_penalty,
         **milestones,
     }

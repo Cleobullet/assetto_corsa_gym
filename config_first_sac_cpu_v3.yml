@@ -135,6 +135,7 @@ AssettoCorsa:
   reward_v3: True
   reward_gap_penalty_coef: 0.05
   reward_gap_penalty_cap: 0.5
+  reward_throttle_penalty: 0.02
   reward_steer_penalty_coef: 0.01
   reward_oot_terminal_penalty: 2
   reward_idle_penalty: 0.08

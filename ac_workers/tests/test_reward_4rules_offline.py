@@ -100,4 +100,23 @@ assert r_line["reward_gap_penalty"] == 0.0, r_line
 assert abs(r_wall["reward_gap_penalty"] - (-0.30)) < 1e-9, r_wall
 assert r_wall["reward"] < r_line["reward"], (r_wall, r_line)
 
-print("\nOK: 4 règles vérifiées (progression, temps, collision, tour) + anti-exploitation + écart ligne.")
+# 7. Pénalité accélérateur : plein gaz → pénalité ; neutre → 0.
+cfg_thr = SimpleNamespace(
+    reward_progress_per_m=0.10, reward_time_per_sec=0.02, reward_collision_penalty=10.0,
+    reward_gap_penalty_coef=0.05, reward_gap_penalty_cap=0.5, reward_throttle_penalty=0.02,
+)
+prev = st(0.0, 0.0, 0.0, 0.0, 10.0)
+cur_full = st(0.001, 1.0, 10.0, 0.0, 10.0)
+cur_full["gap"] = 0.0
+cur_full["actions_1"] = 1.0  # plein gaz
+cur_neutral = st(0.001, 1.0, 10.0, 0.0, 10.0)
+cur_neutral["gap"] = 0.0
+cur_neutral["actions_1"] = 0.0  # pédale neutre
+r_full = progress_reward(prev, cur_full, TRACK, cfg_thr, z)
+r_neutral = progress_reward(prev, cur_neutral, TRACK, cfg_thr, z)
+print("7. plein gaz : throttle_penalty=%.4f reward=%.4f" % (r_full["reward_throttle_penalty"], r_full["reward"]))
+print("7. neutre    : throttle_penalty=%.4f reward=%.4f" % (r_neutral["reward_throttle_penalty"], r_neutral["reward"]))
+assert abs(r_full["reward_throttle_penalty"] - (-0.02)) < 1e-9, r_full
+assert r_neutral["reward_throttle_penalty"] == 0.0, r_neutral
+
+print("\nOK: 4 règles vérifiées (progression, temps, collision, tour) + anti-exploitation + écart ligne + accélérateur.")
