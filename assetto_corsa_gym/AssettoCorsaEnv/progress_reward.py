@@ -12,6 +12,7 @@ Anti-exploitation :
   sans faute (sortie de piste ou marche arrière l'invalide).
 """
 import math
+import time
 
 from AssettoCorsaEnv.telemetry_consistency import stationary_signal_inconsistent
 
@@ -61,6 +62,7 @@ class CleanLapTracker:
         self.lap_faulted = False
         self.last_fraction = None
         self.forward_m = 0.0
+        self.lap_start_time = None
 
     def note_fault(self):
         self.lap_faulted = True
@@ -79,6 +81,7 @@ class CleanLapTracker:
             self.note_fault()
             self.last_fraction = None
             self.forward_m = 0.0
+            self.lap_start_time = None
             return self._empty()
         if (
             bool(state.get("out_of_track", False))
@@ -93,6 +96,7 @@ class CleanLapTracker:
             return self._empty()
         if self.last_fraction is None:
             self.last_fraction = fraction
+            self.lap_start_time = time.monotonic()
             return self._empty()
         if signed_progress_m > 0:
             self.forward_m += float(signed_progress_m)
@@ -103,16 +107,21 @@ class CleanLapTracker:
         )
         lap_r = 0.0
         completed_lap = False
+        lap_time_sec = 0.0
         if wrapped:
+            if self.lap_start_time is not None:
+                lap_time_sec = max(0.0, time.monotonic() - self.lap_start_time)
             if not self.lap_faulted:
                 lap_r = self.lap_bonus
                 completed_lap = True
             self.lap_faulted = False
             self.forward_m = 0.0
+            self.lap_start_time = time.monotonic()
         self.last_fraction = fraction
         result = self._empty()
         result["reward_clean_lap"] = float(lap_r)
         result["completed_clean_lap"] = bool(completed_lap)
+        result["clean_lap_time_sec"] = float(lap_time_sec)
         return result
 
 

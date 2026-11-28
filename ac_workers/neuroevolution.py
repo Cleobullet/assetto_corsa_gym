@@ -231,12 +231,15 @@ class NeuroEvolution:
         if not self.work_dir:
             return
         _best = int(np.argmax(self.scores)) if self.scores.size else -1
+        _best_score = float(self.scores[_best]) if _best >= 0 else None
+        if _best_score is not None and not np.isfinite(_best_score):
+            _best_score = None
         payload = {
             "generation": self.generation,
             "evaluated": int(self.evaluated.sum()),
             "population_size": self.population_size,
             "best_index": _best,
-            "best_score": float(self.scores[_best]) if _best >= 0 else None,
+            "best_score": _best_score,
         }
         # Écriture ATOMIQUE (temp + os.replace + retry) : l'app C# lit
         # summary.json à chaque tick de l'UI, et un open(..., "w") concurrent
